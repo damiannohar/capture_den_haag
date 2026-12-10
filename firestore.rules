@@ -1,0 +1,44 @@
+rules_version = '2';
+// Beveiligingsregels voor Capture Den Haag.
+// Plak deze tekst in de Firebase-console: Firestore Database > Regels (Rules) > Publiceren.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isInstructor() { return signedIn() && exists(/databases/$(database)/documents/instructors/$(request.auth.uid)); }
+    function ownsGame(code) { return isInstructor() && get(/databases/$(database)/documents/games/$(code)).data.createdBy == request.auth.uid; }
+
+    // Lijst van instructeurs: alleen aan te passen via de Firebase-console.
+    match /instructors/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /games/{code} {
+      allow read: if signedIn();
+      allow create: if isInstructor() && request.resource.data.createdBy == request.auth.uid;
+      allow update, delete: if isInstructor() && resource.data.createdBy == request.auth.uid;
+
+      // Deelnemers melden zich aan voor een team (alleen hun eigen aanmelding).
+      match /players/{uid} {
+        allow read: if signedIn();
+        allow write: if signedIn() && request.auth.uid == uid;
+        allow delete: if ownsGame(code);
+      }
+
+      // Inzendingen: deelnemers sturen in, alleen de instructeur van het spel beoordeelt.
+      match /subs/{id} {
+        allow read: if signedIn();
+        allow create: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'pending';
+        allow update, delete: if ownsGame(code);
+      }
+
+      // Power-ups die een team wil inzetten; de instructeurspagina voert ze uit.
+      match /acts/{id} {
+        allow read: if signedIn();
+        allow create: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'pending';
+        allow update, delete: if ownsGame(code);
+      }
+    }
+  }
+}
