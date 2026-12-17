@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capture Den Haag</title>
+<meta name="description" content="Capture Den Haag: een stadsspel waarin teams gebieden van Den Haag veroveren. Instructeurs maken een spel aan, deelnemers doen mee met een spelcode.">
+<meta name="theme-color" content="#0a4f33">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: speels maar strak, een echte spelwebsite die klaar is voor gebruik
+   IDEA: een Haagse stadskaart als speelbord, met spelcode zoals bij een quizspel
+   PICTURE: de ringvormige kaart met 22 gebieden in teamkleuren
+   COLOUR and TYPE: Haags groen dominant, zand als grond, geel als accent; Archivo
+   LAYOUT: groene kopband, startpagina met twee ingangen, speelscherm kaart + paneel */
+:root{color-scheme:light dark;--bg:light-dark(#f4f1e8,#0d1813);--ink:light-dark(#13201a,#edf2ee);--mut:light-dark(#5b665f,#9fb0a6);--card:light-dark(#fff,#15241d);--line:light-dark(#ddd6c4,#2a3c33);--green:light-dark(#0d6b45,#2f9e6a);--deep:light-dark(#0a4f33,#0a2a1c);--yel:#ffd21f;--neu:light-dark(#e9e3d1,#22342b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px;cursor:pointer;font-weight:600}
+button.pri{background:var(--green);border-color:var(--green);color:#fff}button.yel{background:var(--yel);border-color:var(--yel);color:#13201a}
+button:disabled{opacity:.45;cursor:not-allowed}:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+select,input[type=text],input[type=email],input[type=password],textarea{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:8px 10px;font-size:16px;width:100%}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap}
+.mut{color:var(--mut)}.sm{font-size:13px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.top{background:var(--deep);color:#fff;padding:14px max(4vw,16px);display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+.top h1{margin:0;font-size:clamp(22px,3vw,30px);line-height:1.05;font-weight:800;cursor:pointer}
+.top h1 span{color:var(--yel)}
+.clock{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.clock b{font-size:24px;font-variant-numeric:tabular-nums}
+.phase{background:rgba(255,255,255,.12);border-radius:10px;padding:6px 12px;font-size:14px}
+.top button{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+#app{max-width:1300px;margin:0 auto;padding:16px max(4vw,16px) 48px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center;padding:12px 0 24px}
+.hero h2{font-size:clamp(34px,5vw,52px);line-height:1.05;margin:0 0 12px;text-wrap:balance}
+.hero p{font-size:17px;max-width:52ch;margin:0}
+.hero svg{width:100%;max-width:460px;justify-self:center;height:auto}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;display:grid;gap:12px;align-content:start}
+.card h3{margin:0;font-size:22px}
+.code{font-size:28px!important;letter-spacing:.25em;text-transform:uppercase;text-align:center;font-weight:800}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:22px}
+.steps div{border-top:3px solid var(--green);padding-top:10px}
+.err{color:#d6322b;font-weight:600;font-size:14px}
+@media(max-width:760px){.hero,.cards,.steps{grid-template-columns:minmax(0,1fr)}.hero svg{max-width:300px}}
+.play{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px}
+@media(max-width:860px){.play{grid-template-columns:minmax(0,1fr)}}
+.mapbox{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px}
+.mapbox svg{width:100%;height:auto;display:block;max-height:76vh}
+.sec{cursor:pointer;stroke:var(--card);stroke-width:2.5;transition:fill .4s}
+.sec.sel{stroke:var(--ink);stroke-width:4}
+.sec.warn{stroke:var(--yel);stroke-width:4;stroke-dasharray:8 5;animation:pulse 1s infinite alternate}
+@keyframes pulse{to{stroke-opacity:.35}}
+.lbl{pointer-events:none;font-weight:600;text-anchor:middle}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;padding:8px 4px 2px;color:var(--mut)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:4px}
+.bonus{background:var(--yel);color:#13201a;border-radius:12px;padding:10px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-weight:600;margin-bottom:14px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;min-height:480px}
+.tabs{display:flex;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{flex:1;border:0;border-radius:0;background:none;border-bottom:3px solid transparent;white-space:nowrap}
+.tabs button.on{border-bottom-color:var(--green);color:var(--green)}
+.body{padding:16px;display:grid;gap:14px;align-content:start}
+.body h2{margin:0;font-size:24px;line-height:1.1}
+.box{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:8px}
+.task{background:light-dark(#eef6f1,#173326);border-color:transparent}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px;margin:0}
+.kv dt{color:var(--mut)}.kv dd{margin:0;font-weight:600}
+.rank{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.bar{grid-column:2/4;height:8px;border-radius:4px;background:var(--neu);overflow:hidden}.bar i{display:block;height:100%}
+.tot{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
+.log{font-size:13px;display:grid;gap:4px;max-height:300px;overflow:auto}
+.log div{display:grid;grid-template-columns:44px 1fr;gap:8px}
+.q img{max-width:100%;max-height:220px;border-radius:8px;object-fit:cover}
+.pu{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center}
+textarea{min-height:80px;resize:vertical}
+.toggle{display:flex;align-items:center;gap:10px;min-height:44px}
+.toggle input{width:22px;height:22px;accent-color:var(--green)}
+.teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.team{border:2px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:6px;background:var(--card);text-align:left;min-height:0}
+.team.on{border-width:3px}
+.big{font-size:clamp(40px,8vw,64px);font-weight:800;letter-spacing:.18em;line-height:1}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--deep);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;max-width:min(92vw,520px);opacity:0;transition:opacity .3s;pointer-events:none;z-index:6}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header class="top"><h1 id="home">Capture <span>Den Haag</span></h1><div class="clock" id="topr"></div></header>
+<div id="app"><p class="mut">Laden…</p></div>
+<div class="toast" id="toast"></div>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot, collection, query, where } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+
+// Gegevens van het Firebase-project "capture-den-haag".
+// Deze gegevens zijn niet geheim: ze mogen gewoon op GitHub staan. De beveiliging zit in firestore.rules.
+const firebaseConfig = {
+  apiKey: "AIzaSyA5WlUR38YTb7Ehd6dE_R8PJ2BLcoa046c",
+  authDomain: "capture-den-haag.firebaseapp.com",
+  projectId: "capture-den-haag",
+  storageBucket: "capture-den-haag.firebasestorage.app",
+  messagingSenderId: "536565055922",
+  appId: "1:536565055922:web:3858a223cf256816fda4ab"
+};
+
+// Alle spelinhoud staat in dit bestand. Pas hier gebieden, opdrachten, punten en power-ups aan.
+
+const COLORS = ['#1f5fd1','#d6322b','#b88a00','#7b3fc4','#e2650f','#0f8f85','#d63384','#2f8a3a','#8a5a2b','#5d6670','#1b2f6b','#9c1d4f','#4a7d00','#00749c','#6b4fa0'];
+const NAMES  = ['Blauw','Rood','Geel','Paars','Oranje','Turquoise','Roze','Groen','Bruin','Grijs','Marine','Bordeaux','Olijf','Petrol','Lila'];
+const SYMS   = ['●','▲','■','◆','★','✚','✱','◐','▼','✦','⬢','✖','⬟','◒','✪'];
+
+// Ringen: [naam, punten per gebied, binnenstraal, buitenstraal, aantal gebieden, draaiing] (straal/draaiing alleen voor de tekening)
+const RING = [['Binnenring',1,20,98,6,0],['Middenring',2,98,178,8,22.5],['Buitenring',3,178,262,8,0]];
+
+// Gebieden: naam, korte naam op de kaart (| = nieuwe regel), ring (0 = centrum, 1 = midden, 2 = buiten),
+// eerste opdracht, en voor de GPS-controle: breedtegraad, lengtegraad en straal in meters.
+// LET OP: de coördinaten zijn globale middelpunten van de wijken. Controleer ze in Google Maps
+// (rechtsklik op een punt > coördinaten kopiëren) voordat je de GPS-controle gebruikt.
+const AREAS = [
+ ['Centraal Station','Centraal',0,'Tel hoeveel tramlijnen er op het tramplatform boven het station staan aangegeven.',52.0809,4.3248,350],
+ ['Binnenhof','Binnenhof',0,'Maak een teamfoto bij de Hofvijver met het Torentje op de achtergrond.',52.0799,4.3131,300],
+ ['Lange Voorhout','Voorhout',0,'Zoek een standbeeld en doe als team zijn houding na (foto).',52.0838,4.3110,300],
+ ['Zeeheldenkwartier','Zeehelden',0,'Vind een straat vernoemd naar een zeeheld en schrijf op wat hij deed.',52.0826,4.2990,450],
+ ['Chinatown','Chinatown',0,'Fotografeer de Chinese poort in de Wagenstraat met het hele team erbij.',52.0747,4.3085,300],
+ ['Grote Markt','Grote|Markt',0,'Maak een foto van jullie team terwijl jullie samen een Haags woord uitbeelden, en schrijf het woord op.',52.0760,4.3105,250],
+ ['Benoordenhout','Benoorden-|hout',1,'Maak een teamfoto bij een ingang van het Haagse Bos.',52.0950,4.3320,900],
+ ['Bezuidenhout','Bezuiden-|hout',1,'Zoek het monument voor het bombardement van 1945 en maak er een foto van.',52.0850,4.3380,700],
+ ['Laakkwartier','Laak',1,'Maak een teamfoto met een HTM-tram op de achtergrond.',52.0660,4.3270,700],
+ ['Moerwijk','Moerwijk',1,'Ga naar het Zuiderpark en bouw een teampiramide op het gras (foto).',52.0530,4.2960,800],
+ ['Transvaal','Transvaal',1,'Zoek op of bij de Haagse Markt het meest bijzondere fruit en fotografeer het.',52.0650,4.2950,600],
+ ['Vogelwijk','Vogelwijk',1,'Noteer vijf vogelnamen die je op straatnaamborden ziet.',52.0780,4.2620,800],
+ ['Segbroek','Segbroek',1,'Maak een foto van jullie team op een bankje met uitzicht op een plein.',52.0750,4.2800,700],
+ ['Statenkwartier','Staten-|kwartier',1,'Fotografeer een gevel met jugendstil-tegels.',52.0910,4.2850,600],
+ ['Scheveningen Bad','Scheveningen|Bad',2,'Maak een teamfoto waarop de Pier en het Kurhaus allebei te zien zijn.',52.1120,4.2810,800],
+ ['Mariahoeve','Mariahoeve',2,'Vind een kunstwerk in de openbare ruimte en bedenk er een nieuwe titel voor.',52.0880,4.3640,900],
+ ['Leidschenveen','Leidschen-|veen',2,'Maak bij het water een teamfoto en schrijf jullie teamyell op.',52.0700,4.4000,1000],
+ ['Ypenburg','Ypenburg',2,'Maak een foto van iets wat laat zien dat hier vroeger een vliegveld lag.',52.0430,4.3700,1100],
+ ['Loosduinen','Loosduinen',2,'Zoek de Abdijkerk en tel hoeveel ramen de voorgevel heeft.',52.0500,4.2400,1000],
+ ['Kijkduin','Kijkduin',2,'Klim naar een duinovergang en maak een panoramafoto van het strand.',52.0680,4.2180,800],
+ ['Duindorp','Duindorp',2,'Zoek een straatnaambord met een visserijterm en fotografeer het.',52.0960,4.2550,600],
+ ['Scheveningen Haven','Scheveningen|Haven',2,'Maak een teamfoto met een vissersschip op de achtergrond.',52.1000,4.2650,700]
+];
+
+// Moeilijkere opdrachten: [opdracht, hint]. L2 bij de tweede verovering, L3 vanaf de derde.
+const L2 = [
+ ['Vorm met jullie lichamen de eerste letter van dit gebied en fotografeer dat van een afstand.','Zoek een open plek; één teamlid maakt de foto.'],
+ ['Zet drie verschillend gekleurde voordeuren samen op één foto.','Kijk in een smalle woonstraat.'],
+ ['Vraag een voorbijganger (alleen als die wil!) naar het mooiste plekje in deze buurt en noteer het antwoord.','Vertel er even bij dat het voor een spel is.'],
+ ['Zoek een gebouw met een jaartal op de gevel en noteer het jaartal.','Kijk boven deuren en bij de dakrand.'],
+ ['Speel met jullie team een bekend schilderij na, met de buurt als decor.','Het meisje met de parel hangt in het Mauritshuis.']
+];
+const L3 = [
+ ['Schrijf van ieder teamlid één weetje over dit gebied op en maak een teamfoto op de plek van één weetje.','Op informatieborden staat vaak een korte uitleg.'],
+ ['Maak één foto waarop minstens vijf verschillende vervoermiddelen staan.','Een kruispunt bij een tramhalte werkt het best.'],
+ ['Zoek een ooievaar, het symbool van Den Haag: op een gevel, paal, bord of kunstwerk.','Kijk naar lantaarnpalen, putdeksels en gemeenteborden.'],
+ ['Schrijf een gedichtje van vier regels over deze buurt.','Laat het rijmen op de naam van het gebied.'],
+ ['Fotografeer hetzelfde punt vanuit drie kanten en beschrijf welke kant noord is.','Gebruik het kompas op je telefoon.']
+];
+
+const BONUS = ['Maak een foto van een gele auto.','Maak een foto van een hond met een jasje aan.','Fotografeer een ooievaar: het symbool van Den Haag.','Maak een teamfoto met iets dat oranje is.','Fotografeer een fiets met een mand voorop.'];
+
+// Power-ups: [naam, uitleg, doel] — doel 'team' = kies een tegenstander, 'area' = kies een eigen gebied.
+const PU = {
+ freeze:['Freeze','Een ander team mag vijf minuten geen gebied claimen.','team'],
+ lock:['Lock','Een eigen gebied kan tien minuten niet worden afgepakt.','area'],
+ plus:['Bonuspunt','Jullie krijgen één extra vast punt.',''],
+ sabotage:['Sabotage','Een tegenstander moet eerst een extra opdracht doen voordat het weer een gebied mag claimen.','team'],
+ ghost:['Ghost','Jullie locatie is tien minuten onzichtbaar voor anderen (als locatieweergave aanstaat).',''],
+ shield:['Shield','Blokkeert de volgende power-up die een ander team op jullie inzet.',''],
+ hint:['Hint','Jullie krijgen een aanwijzing bij de opdracht.',''],
+ double:['Double Points','Bij de volgende verovering krijgen jullie de gebiedswaarde nog eens als bonus.','']
+};
+
+// Speltijd en sluitingsschema (in speelminuten).
+const GAME_MINUTES = 180;
+const OUTER_CLOSE = {start:60, step:5};   // buitenring sluit tussen minuut 60 en 100
+const MIDDLE_CLOSE = {start:100, step:6}; // middenring sluit tussen minuut 100 en 150
+const FIRST_BONUS = 25, BONUS_EVERY = 45;
+
+// Koppeling met Firebase (database + inloggen). De rest van de site praat alleen met deze functies.
+
+const configured = !String(firebaseConfig.apiKey).startsWith('VUL');
+let db = null, auth = null;
+if (configured) { const app = initializeApp(firebaseConfig); db = getFirestore(app); auth = getAuth(app); }
+
+const ref = p => doc(db, ...p.split('/'));
+const snap = s => ({ exists: s.exists(), id: s.id, data: () => s.data() });
+
+const onUser = cb => configured ? onAuthStateChanged(auth, u => cb(u ? { uid: u.uid, anonymous: u.isAnonymous, email: u.email } : null)) : cb(null);
+const signInAnon = () => signInAnonymously(auth);
+const signInInstructor = (email, pw) => signInWithEmailAndPassword(auth, email, pw);
+const logout = () => signOut(auth);
+async function isInstructor(uid) { try { return (await getDoc(ref('instructors/' + uid))).exists(); } catch (e) { return false; } }
+
+const dget = async p => snap(await getDoc(ref(p)));
+const dset = (p, v) => setDoc(ref(p), v);
+const dupdate = (p, v) => updateDoc(ref(p), v);
+const watchDoc = (p, cb, err) => onSnapshot(ref(p), s => cb(snap(s)), err);
+// watchColl('games', ['createdBy','==',uid], cb) of watchColl('games/ABCDE/subs', null, cb)
+function watchColl(p, w, cb, err) {
+  const c = collection(db, ...p.split('/'));
+  return onSnapshot(w ? query(c, where(...w)) : c, s => cb(s.docs.map(d => ({ ...d.data(), _id: d.id }))), err);
+}
+const B={configured,onUser,signInAnon,signInInstructor,logout,isInstructor,dget,dset,dupdate,watchDoc,watchColl};
+
+{
+
+const END = GAME_MINUTES;
+const IDX = (() => { const c = [0, 0, 0]; return AREAS.map(a => c[a[2]]++); })();
+
+/* ---------- hulpjes ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = m => { m = Math.max(0, Math.floor(m)); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
+const rnd = a => a[Math.floor(Math.random() * a.length)];
+const uidGen = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+let tt; function toast(m) { const e = $('#toast'); e.textContent = m; e.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('on'), 3500); }
+const LS = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+
+/* ---------- toestand ---------- */
+let me = null, account = null, isInst = false, ready = false;
+let view = 'home', role = null, code = null, G = null, subs = [], acts = [], players = [], myGames = [], unsubs = [];
+let tab = 'opdracht', sel = null, draft, err = '', loginErr = '';
+const freshDraft = (type = 'claim') => ({ area: sel, entered: false, text: '', extra: '', photo: null, type, busy: false, gpsMsg: '' });
+draft = freshDraft();
+
+function gt(g = G) { if (!g || g.status === 'lobby') return 0; if (g.status === 'end') return g.endT ?? END; const now = g.pausedAt || Date.now(); return Math.min(END, (now - g.startedAt - (g.pausedMs || 0)) / 60000 * g.speed); }
+const T = i => G.teams[i];
+const val = i => RING[AREAS[i][2]][1];
+function score(t) { let open = 0; G.areas.forEach((a, i) => { if (a.owner === t.id && !a.closed) open += val(i); }); const area = t.banked + open; return { fixed: t.fixed, area, bonus: t.bonus, total: t.fixed + area + t.bonus }; }
+function taskFor(i) { const a = G.areas[i]; if (a.level === 0) return [AREAS[i][3], 'Het antwoord is in dit gebied te vinden: kijk goed om je heen.', 1]; const p = a.level === 1 ? L2 : L3; const x = p[(i + a.level) % p.length]; return [x[0], x[1], Math.min(3, a.level + 1)]; }
+function phaseOf(t) { return t < OUTER_CLOSE.start ? ['Fase 1', 'alle 22 gebieden open'] : t < MIDDLE_CLOSE.start ? ['Fase 2', 'buitenring sluit'] : t < MIDDLE_CLOSE.start + 8 * MIDDLE_CLOSE.step ? ['Fase 3', 'middenring sluit'] : ['Fase 4', 'strijd om het centrum']; }
+function blockReason(t, i) {
+  const a = G.areas[i], now = gt();
+  if (G.status !== 'play') return G.status === 'lobby' ? 'Het spel is nog niet gestart.' : 'Het spel is afgelopen.';
+  if (G.pausedAt) return 'Het spel staat op pauze.';
+  if (a.closed) return 'Dit gebied is gesloten.'; if (a.owner === t.id) return 'Dit gebied is al van jullie.';
+  if (t.freeze > now) return 'Jullie zijn bevroren tot ' + fmt(t.freeze) + '.'; if (a.lock > now) return 'Dit gebied is gelockt tot ' + fmt(a.lock) + '.';
+  return '';
+}
+const tchip = t => `<span class="chip" style="background:${t.color};color:#fff">${t.sym} ${esc(t.name)}</span>`;
+const myTeam = () => { const p = players.find(p => p._id === me); return p && p.team != null && G && G.teams[p.team] ? G.teams[p.team] : null; };
+const gpath = (...p) => ['games', code, ...p].join('/');
+
+/* ---------- verbinding ---------- */
+function stopSubs() { unsubs.forEach(u => { try { u(); } catch (e) {} }); unsubs = []; }
+const onErr = e => { console.warn(e); toast(e && e.code === 'permission-denied' ? 'Geen toegang tot deze gegevens' : 'Verbinding met de server is verbroken'); };
+async function ensureSignedIn() { if (me) return true; try { await B.signInAnon(); for (let i = 0; i < 50 && !me; i++) await new Promise(r => setTimeout(r, 100)); return !!me; } catch (e) { toast('Inloggen mislukt. Staat "Anoniem inloggen" aan in Firebase?'); return false; } }
+
+/* ---------- instructeur: spel aanmaken ---------- */
+function newCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return Array.from({ length: 5 }, () => rnd([...A])).join(''); }
+async function createGame(f) {
+  let c, tries = 0; do { c = newCode(); tries++; } while (tries < 5 && (await B.dget('games/' + c)).exists);
+  const sh = () => [...Array(8).keys()].sort(() => Math.random() - .5), o1 = sh(), o2 = sh();
+  const g = {
+    code: c, title: f.title || 'Capture Den Haag', status: 'lobby', createdBy: me, created: Date.now(), speed: +f.speed, autoBonus: f.autoBonus, gps: f.gps, auto: false,
+    startedAt: 0, pausedAt: 0, pausedMs: 0, nextBonus: FIRST_BONUS, bonus: null, log: [],
+    teams: Array.from({ length: +f.n }, (_, i) => ({ id: i, name: NAMES[i], color: COLORS[i], sym: SYMS[i], fixed: 0, bonus: 0, banked: 0, pu: [], freeze: 0, ghost: 0, shield: false, double: false, sabotage: false, hint: false })),
+    areas: AREAS.map((a, i) => ({ owner: null, level: 0, closed: false, lock: 0, warned: false, closeAt: a[2] === 2 ? OUTER_CLOSE.start + o2[IDX[i]] * OUTER_CLOSE.step : a[2] === 1 ? MIDDLE_CLOSE.start + o1[IDX[i]] * MIDDLE_CLOSE.step : END }))
+  };
+  await B.dset('games/' + c, g); return c;
+}
+
+/* ---------- instructeur: spelmotor (draait in het scherm van de instructeur) ---------- */
+let writing = false, dirty = false;
+function persist() { dirty = true; if (!writing) flush(); }
+async function flush() { writing = true; while (dirty) { dirty = false; try { await B.dset(gpath(), JSON.parse(JSON.stringify(G))); } catch (e) { toast('Opslaan mislukt, nieuwe poging…'); dirty = true; await new Promise(r => setTimeout(r, 2000)); } } writing = false; }
+function log(msg) { G.log.unshift({ t: gt(), msg }); G.log.length = Math.min(G.log.length, 40); }
+function capture(t, i) {
+  const a = G.areas[i], prev = a.owner; if (prev === null) t.fixed++; a.owner = t.id; a.level++; if (t.double) { t.bonus += val(i); t.double = false; }
+  log(prev === null ? `${t.name} verovert ${AREAS[i][0]} (+1 vast, +${val(i)} gebied)` : `${t.name} pakt ${AREAS[i][0]} af van ${T(prev).name}`);
+}
+const setSub = (id, status) => B.dupdate(gpath('subs', id), { status }).catch(() => toast('Status opslaan mislukt'));
+function approve(id, ok) {
+  const q = subs.find(s => s._id === id); if (!q || q.status !== 'pending') return; const t = T(q.team);
+  if (!ok) { setSub(id, 'afgekeurd'); log(`Inzending van ${t.name} afgekeurd`); persist(); return render(); }
+  if (q.type === 'bonus') {
+    if (!G.bonus || G.bonus.id !== q.bonus || G.bonus.winner != null) { setSub(id, 'te laat'); return; }
+    G.bonus.winner = t.id; t.bonus++; const k = rnd(Object.keys(PU)); t.pu.push(k); setSub(id, 'goedgekeurd');
+    subs.filter(s => s.type === 'bonus' && s.bonus === q.bonus && s.status === 'pending' && s._id !== id).forEach(s => setSub(s._id, 'te laat'));
+    log(`${t.name} wint de bonusopdracht: +1 bonuspunt en power-up ${PU[k][0]}`); persist(); return render();
+  }
+  const a = G.areas[q.area];
+  if (a.level !== q.level || blockReason(t, q.area)) { setSub(id, 'verlopen'); log(`Inzending van ${t.name} voor ${AREAS[q.area][0]} verlopen: het gebied is intussen veranderd`); persist(); return render(); }
+  setSub(id, 'goedgekeurd'); capture(t, q.area); persist(); render();
+}
+const seen = new Set();
+function engineSubs() {
+  for (const s of subs) {
+    if (s.status !== 'pending' || seen.has(s._id)) continue; seen.add(s._id);
+    const t = T(s.team); if (t && s.type === 'claim') { if (t.sabotage && s.extra) { t.sabotage = false; persist(); } if (t.hint) { t.hint = false; persist(); } }
+    if (G.auto) setTimeout(() => approve(s._id, true), 600);
+  }
+}
+function engineActs() {
+  for (const a of acts) {
+    if (a.status !== 'pending' || seen.has(a._id)) continue; seen.add(a._id);
+    const t = T(a.team), k = a.k, i = t ? t.pu.indexOf(k) : -1;
+    if (i < 0) { B.dupdate(gpath('acts', a._id), { status: 'ongeldig' }).catch(() => {}); continue; }
+    const now = gt(), tg = a.target != null ? T(a.target) : null;
+    const hostile = (fn, lbl) => { if (!tg) return; if (tg.shield) { tg.shield = false; log(`Shield van ${tg.name} blokkeert ${lbl} van ${t.name}`); } else { fn(); log(`${t.name} zet ${lbl} in op ${tg.name}`); } };
+    if (k === 'freeze') hostile(() => tg.freeze = now + 5, 'Freeze');
+    else if (k === 'sabotage') hostile(() => tg.sabotage = true, 'Sabotage');
+    else if (k === 'lock') { const ar = G.areas[a.target]; if (ar && ar.owner === t.id) { ar.lock = now + 10; log(`${t.name} lockt ${AREAS[a.target][0]} voor 10 minuten`); } }
+    else if (k === 'plus') { t.fixed++; log(`${t.name} krijgt een extra vast punt`); }
+    else if (k === 'ghost') { t.ghost = now + 10; log(`${t.name} is 10 minuten onzichtbaar`); }
+    else if (k === 'shield') { t.shield = true; log(`${t.name} activeert een Shield`); }
+    else if (k === 'hint') { t.hint = true; log(`${t.name} krijgt een hint bij de volgende opdracht`); }
+    else if (k === 'double') { t.double = true; log(`${t.name} zet Double Points klaar`); }
+    t.pu.splice(i, 1); B.dupdate(gpath('acts', a._id), { status: 'uitgevoerd' }).catch(() => {}); persist(); render(true);
+  }
+}
+function sendBonus() { G.bonus = { id: uidGen(), text: rnd(BONUS), at: gt(), winner: null }; log('Nieuwe bonusopdracht: ' + G.bonus.text); persist(); }
+function endGame() { const t = gt(); G.status = 'end'; G.endT = t; G.areas.forEach((a, i) => { if (!a.closed && a.owner !== null) { T(a.owner).banked += val(i); a.closed = true; } }); log('Eindsignaal! De punten zijn opgeteld.'); persist(); }
+function engineTick() {
+  if (role !== 'inst' || !G || G.status !== 'play' || G.pausedAt) return; let ch = false; const t = gt();
+  G.areas.forEach((a, i) => {
+    if (a.closed || a.closeAt >= END) return;
+    if (!a.warned && t >= a.closeAt - 5) { a.warned = true; log(`${AREAS[i][0]} sluit over 5 minuten`); ch = true; }
+    if (t >= a.closeAt) {
+      a.closed = true; ch = true;
+      if (a.owner !== null) { T(a.owner).banked += val(i); log(`${AREAS[i][0]} gesloten: ${val(i)} gebiedspunten definitief voor ${T(a.owner).name}`); } else log(`${AREAS[i][0]} gesloten`);
+      subs.filter(s => s.area === i && s.status === 'pending').forEach(s => setSub(s._id, 'verlopen'));
+    }
+  });
+  if (G.autoBonus && t >= G.nextBonus && t < END - 10) { G.nextBonus += BONUS_EVERY; sendBonus(); ch = true; }
+  if (t >= END) { endGame(); return render(); }
+  if (ch) { persist(); render(true); }
+}
+
+/* ---------- een spel openen ---------- */
+async function openGame(c, r) {
+  stopSubs(); code = c; role = r; G = null; subs = []; acts = []; players = []; sel = null; draft = freshDraft(); tab = r === 'inst' ? 'subs' : 'opdracht'; seen.clear(); view = 'game'; render();
+  let snap; try { snap = await B.dget('games/' + c); } catch (e) { snap = { exists: false }; }
+  if (!snap.exists) { view = 'home'; err = 'Deze code bestaat niet. Controleer de code bij je instructeur.'; LS.set('cdh', null); return render(); }
+  G = snap.data();
+  if (r === 'inst' && G.createdBy !== me) { view = 'inst'; toast('Dit spel is door een andere instructeur aangemaakt.'); return render(); }
+  LS.set('cdh', { code: c, role: r });
+  unsubs.push(B.watchColl(gpath('players'), null, d => { players = d; render(true); }, onErr));
+  unsubs.push(B.watchColl(gpath('subs'), null, d => { subs = d.sort((a, b) => b.created - a.created); if (role === 'inst') engineSubs(); render(true); }, onErr));
+  unsubs.push(B.watchColl(gpath('acts'), null, d => { acts = d; if (role === 'inst') engineActs(); else render(true); }, onErr));
+  if (r === 'play') unsubs.push(B.watchDoc(gpath(), s => { if (s.exists) { G = s.data(); render(true); } }, onErr));
+  render();
+}
+async function chooseTeam(i) {
+  const name = (LS.get('cdh-name') || '').slice(0, 30);
+  try { await B.dset(gpath('players', me), { team: i, name, joined: Date.now() }); toast('Je zit in team ' + G.teams[i].name); } catch (e) { toast('Aanmelden mislukt'); }
+}
+
+/* ---------- deelnemer: GPS, insturen, power-ups ---------- */
+function distance(la1, lo1, la2, lo2) { const R = 6371000, r = x => x * Math.PI / 180, a = Math.sin(r(la2 - la1) / 2) ** 2 + Math.cos(r(la1)) * Math.cos(r(la2)) * Math.sin(r(lo2 - lo1) / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(a)); }
+function checkGPS(i) {
+  return new Promise(res => {
+    if (!navigator.geolocation) return res({ ok: false, msg: 'Deze telefoon of browser ondersteunt geen locatie.' });
+    navigator.geolocation.getCurrentPosition(p => {
+      const [, , , , la, lo, rad] = AREAS[i], d = distance(p.coords.latitude, p.coords.longitude, la, lo), marge = Math.min(150, p.coords.accuracy || 0);
+      res(d <= rad + marge ? { ok: true } : { ok: false, msg: `Jullie zijn nog ongeveer ${Math.round(d - rad)} meter van ${AREAS[i][0]} verwijderd.` });
+    }, () => res({ ok: false, msg: 'Geef de site toestemming om je locatie te gebruiken en probeer het opnieuw.' }), { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 });
+  });
+}
+function shrink(file) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const k = Math.min(1, 800 / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', .6)); }; im.onerror = rej; im.src = r.result; }; r.onerror = rej; r.readAsDataURL(file); }); }
+async function submit() {
+  const t = myTeam(); if (!t || draft.busy) return; draft.busy = true; render(true);
+  const id = uidGen(), base = { team: t.id, uid: me, text: draft.text.trim(), extra: draft.extra.trim(), photo: draft.photo, status: 'pending', created: Date.now(), t: gt() };
+  const d = draft.type === 'bonus' ? { ...base, type: 'bonus', bonus: G.bonus.id, task: G.bonus.text } : { ...base, type: 'claim', area: draft.area, level: G.areas[draft.area].level, task: taskFor(draft.area)[0] };
+  try { await B.dset(gpath('subs', id), d); draft = freshDraft(); toast('Ingezonden – de instructeur beoordeelt jullie bewijs'); } catch (e) { draft.busy = false; toast('Insturen mislukt. Probeer het opnieuw.'); }
+  render();
+}
+async function usePU(k, target) { const t = myTeam(); try { await B.dset(gpath('acts', uidGen()), { team: t.id, uid: me, k, target, status: 'pending', created: Date.now() }); toast(PU[k][0] + ' wordt ingezet…'); } catch (e) { toast('Inzetten mislukt'); } }
+
+/* ---------- kaart ---------- */
+const pt = (r, a) => [(r * Math.cos(a * Math.PI / 180)).toFixed(1), (r * Math.sin(a * Math.PI / 180)).toFixed(1)];
+function wedge(r0, r1, a0, a1) { const [x0, y0] = pt(r1, a0), [x1, y1] = pt(r1, a1), [x2, y2] = pt(r0, a1), [x3, y3] = pt(r0, a0); return `M${x0} ${y0}A${r1} ${r1} 0 0 1 ${x1} ${y1}L${x2} ${y2}A${r0} ${r0} 0 0 0 ${x3} ${y3}Z`; }
+function mapSVG(state, teams, labels = true) {
+  const t = labels ? gt() : 0;
+  let h = '<defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="var(--neu)"/><line x1="0" y1="0" x2="0" y2="7" stroke="#8a948d" stroke-width="2.5"/></pattern></defs><circle r="266" fill="none" stroke="var(--line)" stroke-dasharray="3 6"/>';
+  AREAS.forEach((A, i) => {
+    const a = state[i], [, , r0, r1, n, off] = RING[A[2]], step = 360 / n, a0 = -90 - step / 2 + IDX[i] * step + off, a1 = a0 + step;
+    const own = a.owner != null ? teams[a.owner] : null, fill = a.closed ? 'url(#hatch)' : own ? own.color : 'var(--neu)';
+    const warn = labels && G && G.status === 'play' && !a.closed && a.closeAt < END && t >= a.closeAt - 5;
+    h += `<path class="sec${labels && sel === i ? ' sel' : ''}${warn ? ' warn' : ''}" data-id="${i}" d="${wedge(r0, r1, a0 + .6, a1 - .6)}" fill="${fill}" fill-opacity="${own && !a.closed ? .88 : 1}"><title>${esc(A[0])}</title></path>`;
+    if (!labels) return;
+    const rm = A[2] === 0 ? (r0 + r1) / 2 + 6 : (r0 + r1) / 2, [cx, cy] = pt(rm, (a0 + a1) / 2), col = own && !a.closed ? '#fff' : 'var(--ink)', fs = A[2] === 0 ? 10.5 : 12, lines = A[1].split('|'); const y = +cy - (lines.length - 1) * fs / 2 - 5;
+    h += `<text class="lbl" x="${cx}" y="${y}" fill="${col}" font-size="${fs}">${lines.map((l, j) => `<tspan x="${cx}" dy="${j ? fs + 1 : 0}">${esc(l)}</tspan>`).join('')}</text>`;
+    h += `<text class="lbl" x="${cx}" y="${y + lines.length * (fs + 1) + 3}" fill="${col}" font-size="${fs + 1}" opacity=".9">${esc((own ? own.sym + ' ' : '') + '•'.repeat(val(i)) + (a.lock > t ? ' ⊘' : ''))}</text>`;
+  });
+  return h + '<circle r="18" fill="var(--deep)"/><circle r="6" fill="var(--yel)"/>';
+}
+
+/* ---------- schermen ---------- */
+function renderTop() {
+  const r = $('#topr');
+  if (view !== 'game' || !G) { r.innerHTML = account ? `<span class="sm" style="opacity:.8">${esc(account)}</span><button id="logout">Uitloggen</button>` : ''; return; }
+  const t = gt(), [p, d] = phaseOf(t);
+  r.innerHTML = `<div class="phase">${G.status === 'lobby' ? 'Wachtruimte' : G.status === 'end' ? 'Afgelopen' : `${p} · ${d}${G.pausedAt ? ' · gepauzeerd' : ''}`}</div><div><div class="sm" style="opacity:.75">Code</div><b>${esc(G.code)}</b></div><div><div class="sm" style="opacity:.75">Resterend</div><b id="rest">${G.status === 'end' ? '0:00' : fmt(END - t)}</b></div><button id="leave">Verlaten</button>`;
+}
+function vHome() {
+  const demo = [0, 1, null, 2, null, 0, 1, null, 1, 3, null, 0, 2, null, 2, null, 3, 0, null, 1, null, 3].map((o, i) => ({ owner: o, closed: i === 17, closeAt: END, lock: 0 }));
+  const teams = COLORS.slice(0, 4).map((c, i) => ({ color: c, sym: SYMS[i] }));
+  const warn = !B.configured ? '<p class="err">De site is nog niet gekoppeld aan Firebase. Vul js/firebase-config.js in.</p>' : '';
+  const ok = ready && B.configured, last = LS.get('cdh') || {};
+  return `<section class="hero"><div><h2>Verover Den Haag, gebied voor gebied</h2><p>Een stadsspel voor teams van 4 tot 6 personen. Voer opdrachten uit, verover wijken op de live kaart, pak gebieden af van andere teams en wees als eerste in het centrum.</p></div><svg viewBox="-272 -272 544 544" aria-hidden="true">${mapSVG(demo, teams, false)}</svg></section>
+  ${warn}
+  <div class="cards">
+   <form class="card" id="joinf"><h3>Meedoen met een spel</h3><p class="mut" style="margin:0">Vul de spelcode in die je van je instructeur hebt gekregen.</p>
+    <input type="text" class="code" id="jc" maxlength="5" placeholder="CODE" autocomplete="off" aria-label="Spelcode" value="${esc(last.code || '')}">
+    <input type="text" id="jn" maxlength="30" placeholder="Je voornaam" aria-label="Je voornaam" value="${esc(LS.get('cdh-name') || '')}">
+    ${err ? `<span class="err">${esc(err)}</span>` : ''}<button class="pri" ${ok ? '' : 'disabled'}>Meedoen</button></form>
+   <div class="card"><h3>Instructeur</h3><p class="mut" style="margin:0">Maak een spel aan, deel de spelcode en leid het spel. Je spellen blijven op dit apparaat bewaard onder "Mijn spellen".</p><button class="yel" id="toinst" ${ok ? '' : 'disabled'}>Spel aanmaken of openen</button></div>
+  </div>
+  <div class="steps"><div><b>1. Spel aanmaken</b><p class="sm mut">De instructeur kiest het aantal teams en krijgt een code van vijf tekens.</p></div><div><b>2. Code invullen</b><p class="sm mut">Deelnemers vullen de code in en kiezen hun team. Eén telefoon per team is genoeg.</p></div><div><b>3. Spelen</b><p class="sm mut">Na het startsignaal veroveren teams gebieden; de instructeur keurt het bewijs goed.</p></div></div>`;
+}
+function vInst() {
+  return `<div class="cards"><form class="card" id="newf"><h3>Nieuw spel aanmaken</h3>
+   <label class="sm">Naam van het spel<input type="text" name="title" maxlength="60" placeholder="Bijvoorbeeld: Teamuitje bedrijf X"></label>
+   <label class="sm">Aantal teams<select name="n">${Array.from({ length: 14 }, (_, i) => i + 2).map(n => `<option ${n === 4 ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+   <label class="sm">Speelklok<select name="speed"><option value="1">Echte tijd (3 uur)</option><option value="10">Korte ronde (10× sneller, 18 minuten)</option><option value="30">Testronde (30× sneller, 6 minuten)</option></select></label>
+   <label class="toggle"><input type="checkbox" name="ab" checked>Automatisch bonusopdrachten sturen</label>
+   <label class="toggle"><input type="checkbox" name="gps">GPS-controle: teams kunnen een opdracht alleen openen als ze echt in het gebied zijn</label>
+   <button class="pri" id="createbtn">Spel aanmaken</button></form>
+   <div class="card"><h3>Mijn spellen</h3>${myGames.length ? myGames.sort((a, b) => b.created - a.created).map(g => `<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:8px"><div><b>${esc(g.title)}</b><div class="sm mut">Code ${esc(g.code)} · ${g.status === 'lobby' ? 'wachtruimte' : g.status === 'play' ? 'bezig' : 'afgelopen'} · ${g.teams.length} teams</div></div><button data-open="${esc(g.code)}">Openen</button></div>`).join('') : '<p class="mut">Je hebt nog geen spellen aangemaakt.</p>'}</div></div>`;
+}
+const teamCard = (t, btn) => { const ps = players.filter(p => p.team === t.id), mt = myTeam(); return `<${btn ? 'button' : 'div'} class="team${mt && mt.id === t.id ? ' on' : ''}" ${btn ? `data-team="${t.id}"` : ''} style="border-color:${t.color}">${tchip(t)}<span class="sm mut">${ps.length} speler${ps.length === 1 ? '' : 's'}</span>${ps.length ? `<span class="sm">${ps.map(p => esc(p.name || 'Speler')).join(', ')}</span>` : ''}</${btn ? 'button' : 'div'}>`; };
+function vLobby() {
+  const mt = myTeam(), teams = G.teams.map(t => teamCard(t, role === 'play')).join('');
+  if (role === 'inst') return `<div class="card" style="text-align:center;justify-items:center"><span class="mut">Deelnemers gaan naar deze site en vullen de code in</span><div class="big">${esc(G.code)}</div><b>${esc(G.title)}</b><span class="sm mut">${players.length} deelnemer${players.length === 1 ? '' : 's'} aangemeld${G.gps ? ' · GPS-controle aan' : ''}</span><button class="pri" id="start" style="min-width:220px">Startsignaal geven</button></div><h3>Teams</h3><div class="teams">${teams}</div>`;
+  return `<div class="card"><h3>${esc(G.title)}</h3><p style="margin:0">${mt ? `Je zit in ${tchip(mt)}. Wacht op het startsignaal van de instructeur.` : 'Kies je team. Je kunt wisselen tot het spel begint.'}</p></div><h3>Teams</h3><div class="teams">${teams}</div>`;
+}
+function vEnd() {
+  const rows = G.teams.map(t => [t, score(t)]).sort((a, b) => b[1].total - a[1].total), w = rows[0][0];
+  return `<div class="card" style="max-width:640px;margin:0 auto"><span class="sm mut">Prijsuitreiking</span><h2 style="margin:0;font-size:34px;line-height:1.05;color:${w.color}">${w.sym} ${esc(w.name)} wint Capture Den Haag!</h2>
+  <div>${rows.map(([t, s], i) => `<div class="rank"><b>${i + 1}</b><div>${tchip(t)} <span class="sm mut">${s.fixed} vast · ${s.area} gebied · ${s.bonus} bonus</span></div><div class="tot">${s.total}</div></div>`).join('')}</div>
+  <button id="leave2">Terug</button></div>`;
+}
+function vPlay() {
+  const mt = myTeam();
+  if (role === 'play' && !mt) return `<div class="card"><h3>Kies eerst je team</h3><div class="teams">${G.teams.map(t => teamCard(t, true)).join('')}</div></div>`;
+  const np = subs.filter(s => s.status === 'pending').length;
+  const pend = mt && G.bonus && subs.some(s => s.type === 'bonus' && s.bonus === G.bonus.id && s.team === mt.id && s.status === 'pending');
+  const banner = G.bonus && G.bonus.winner == null ? `<div class="bonus"><span>Bonusopdracht voor alle teams: ${esc(G.bonus.text)} Het eerste goedgekeurde team wint een power-up.</span>${role === 'play' ? (pend ? '<span class="chip" style="background:#fff">Ingezonden</span>' : '<button class="pri" id="bonusgo">Inzenden</button>') : ''}</div>` : '';
+  const tabs = role === 'inst' ? [['subs', 'Inzendingen' + (np ? ` (${np})` : '')], ['stand', 'Stand'], ['beheer', 'Beheer'], ['spelers', 'Spelers']] : [['opdracht', 'Opdracht'], ['stand', 'Stand'], ['power', 'Power-ups' + (mt.pu.length ? ` (${mt.pu.length})` : '')]];
+  return `${banner}<div class="play"><section>${role === 'play' ? `<div class="row" style="margin-bottom:10px"><span class="sm mut">Jouw team:</span>${tchip(mt)}</div>` : ''}<div class="mapbox"><svg id="map" viewBox="-272 -272 544 544" role="img" aria-label="Speelkaart van Den Haag met 22 gebieden">${mapSVG(G.areas, G.teams)}</svg>
+  <div class="legend"><span><i style="background:var(--neu)"></i>Neutraal</span><span><i style="background:repeating-linear-gradient(45deg,#999 0 3px,transparent 3px 6px)"></i>Gesloten</span><span><i style="border:2px dashed var(--yel)"></i>Sluit binnen 5 min</span><span>Binnenring 1 pt · middenring 2 pt · buitenring 3 pt</span></div></div></section>
+  <section class="panel"><nav class="tabs">${tabs.map(([k, l]) => `<button data-tab="${k}" class="${tab === k ? 'on' : ''}">${l}</button>`).join('')}</nav><div class="body" id="side">${side()}</div></section></div>`;
+}
+function side() {
+  if (tab === 'stand') {
+    const rows = G.teams.map(t => [t, score(t)]).sort((a, b) => b[1].total - a[1].total), max = Math.max(1, ...rows.map(r => r[1].total));
+    return `<h2>Klassement</h2><div>${rows.map(([t, s], i) => `<div class="rank"><b>${i + 1}</b><div>${tchip(t)} <span class="sm mut">${s.fixed} vast · ${s.area} gebied · ${s.bonus} bonus</span></div><div class="tot">${s.total}</div><div class="bar"><i style="width:${s.total / max * 100}%;background:${t.color}"></i></div></div>`).join('')}</div><div class="box"><b>Logboek</b><div class="log">${G.log.map(l => `<div><span class="mut">${fmt(l.t)}</span><span>${esc(l.msg)}</span></div>`).join('') || '<span class="mut">Nog niets gebeurd.</span>'}</div></div>`;
+  }
+  return ({ opdracht: sOpdracht, power: sPower, subs: sSubs, beheer: sBeheer, spelers: sSpelers }[tab] || sOpdracht)();
+}
+function areaInfo(i) {
+  const a = G.areas[i], own = a.owner != null ? T(a.owner) : null, [, , lvl] = taskFor(i);
+  return `<h2>${esc(AREAS[i][0])}</h2><dl class="kv"><dt>Ring</dt><dd>${RING[AREAS[i][2]][0]} · ${val(i)} gebiedspunt${val(i) > 1 ? 'en' : ''}</dd><dt>Eigenaar</dt><dd>${own ? tchip(own) : 'Neutraal (+1 vast punt voor de eerste veroveraar)'}</dd><dt>Status</dt><dd>${a.closed ? 'Gesloten' : a.closeAt < END ? 'Sluit om ' + fmt(a.closeAt) : 'Open tot het einde'}</dd><dt>Opdracht</dt><dd>Niveau ${lvl}${a.level ? ` · ${a.level}× veroverd` : ''}</dd></dl>`;
+}
+function proofForm(sab) {
+  const ok = (draft.text.trim() || draft.photo) && (!sab || draft.extra.trim());
+  return `${sab ? `<div class="box" style="border-color:#d6322b"><b>Sabotage!</b><span class="sm">Eerst een extra opdracht: doe als team 10 squats en schrijf hieronder wie er meededen.</span><input type="text" id="extra" value="${esc(draft.extra)}" placeholder="Namen"></div>` : ''}
+  <label class="sm" for="proof">Antwoord of toelichting</label><textarea id="proof" placeholder="Bijvoorbeeld het antwoord op de vraag">${esc(draft.text)}</textarea>
+  <label class="sm" for="photo">Foto als bewijs</label><input type="file" id="photo" accept="image/*" capture="environment">
+  ${draft.photo ? `<img src="${draft.photo}" alt="Voorbeeld van jullie bewijs" style="max-height:180px;border-radius:10px;object-fit:cover">` : ''}
+  <button class="pri" id="send" ${ok && !draft.busy ? '' : 'disabled'}>${draft.busy ? 'Bezig met insturen…' : 'Bewijs insturen'}</button>`;
+}
+function sOpdracht() {
+  const t = myTeam();
+  if (draft.type === 'bonus' && G.bonus && G.bonus.winner == null) return `<h2>Bonusopdracht</h2><div class="box task"><b>${esc(G.bonus.text)}</b><span class="sm">Het eerste team dat wordt goedgekeurd wint een power-up en 1 bonuspunt.</span></div>${proofForm(false)}<button id="cancelbonus">Terug</button>`;
+  if (sel === null) return `<h2>Kies een gebied</h2><p class="mut" style="margin:0">Loop met je team naar een gebied en tik het aan op de kaart. De opdracht verschijnt zodra jullie het gebied betreden${G.gps ? ' (je locatie wordt gecontroleerd)' : ''}.</p>${myStand(t)}${myRecent(t)}`;
+  const i = sel, pend = subs.find(s => s.type === 'claim' && s.area === i && s.team === t.id && s.status === 'pending'), why = blockReason(t, i); const h = areaInfo(i);
+  if (pend) return h + '<div class="box task"><b>Ingezonden</b><span>Jullie bewijs wacht op beoordeling door de instructeur. Wie als eerste wordt goedgekeurd, krijgt het gebied.</span></div>';
+  if (why) return h + `<div class="box">${esc(why)}</div>`;
+  if (!(draft.area === i && draft.entered)) return h + `<button class="pri" id="enter" ${draft.busy ? 'disabled' : ''}>${draft.busy ? 'Locatie controleren…' : 'We zijn in dit gebied'}</button>${draft.gpsMsg ? `<span class="err">${esc(draft.gpsMsg)}</span>` : ''}<p class="sm mut" style="margin:0">De opdracht blijft geheim tot jullie in het gebied zijn.</p>`;
+  const [task, hint] = taskFor(i);
+  return h + `<div class="box task"><span class="sm mut">Opdracht${G.areas[i].owner != null ? ' om het gebied af te pakken' : ''}</span><b>${esc(task)}</b>${t.hint ? `<span class="sm">Hint: ${esc(hint)}</span>` : ''}</div>` + proofForm(t.sabotage);
+}
+const myStand = t => { const s = score(t); return `<div class="box"><div class="row">${tchip(t)}<span class="sm">${s.fixed} vast · ${s.area} gebied · ${s.bonus} bonus</span><b style="margin-left:auto;font-size:20px">${s.total} pt</b></div></div>`; };
+const myRecent = t => { const r = subs.filter(s => s.team === t.id).slice(0, 5); return r.length ? `<div class="box"><b>Jullie inzendingen</b>${r.map(s => `<div class="sm">${s.type === 'bonus' ? 'Bonusopdracht' : esc(AREAS[s.area][0])}: <b>${esc(s.status === 'pending' ? 'wacht op beoordeling' : s.status)}</b></div>`).join('')}</div>` : ''; };
+function sPower() {
+  const t = myTeam(), now = gt(), others = G.teams.filter(x => x.id !== t.id), mine = G.areas.map((a, i) => [a, i]).filter(([a]) => a.owner === t.id && !a.closed);
+  const busy = new Set(acts.filter(a => a.team === t.id && a.status === 'pending').map(a => a.k));
+  const st = [t.freeze > now && 'Bevroren tot ' + fmt(t.freeze), t.ghost > now && 'Ghost tot ' + fmt(t.ghost), t.shield && 'Shield actief', t.double && 'Double Points klaar', t.sabotage && 'Gesaboteerd', t.hint && 'Hint klaar'].filter(Boolean);
+  let h = `<h2>Power-ups</h2>${st.length ? `<div class="row">${st.map(s => `<span class="chip" style="background:var(--neu)">${s}</span>`).join('')}</div>` : ''}`;
+  h += t.pu.length ? t.pu.map((k, i) => {
+    const [n, d, tg] = PU[k];
+    const s = tg === 'team' ? `<select data-tg="${i}" aria-label="Kies tegenstander">${others.map(o => `<option value="${o.id}">${esc(o.name)}</option>`).join('')}</select>` : tg === 'area' ? `<select data-tg="${i}" aria-label="Kies gebied">${mine.map(([, j]) => `<option value="${j}">${esc(AREAS[j][0])}</option>`).join('')}</select>` : '';
+    return `<div class="box pu"><div><b>${n}</b><div class="sm mut">${d}</div></div><div class="row">${s}<button class="pri" data-use="${i}" data-k="${k}" ${(tg === 'area' && !mine.length) || busy.has(k) || G.status !== 'play' ? 'disabled' : ''}>${busy.has(k) ? 'Bezig…' : 'Inzetten'}</button></div></div>`;
+  }).join('') : '<p class="mut" style="margin:0">Nog geen power-ups. Win een bonusopdracht om er een te verdienen.</p>';
+  return h + `<div class="box"><b>Alle power-ups</b>${Object.values(PU).map(p => `<div class="sm"><b>${p[0]}</b>: ${p[1]}</div>`).join('')}</div>`;
+}
+function sSubs() {
+  const card = q => { const t = T(q.team); return `<div class="box q"><div class="row">${tchip(t)}<span class="sm mut">${fmt(q.t)} · ${q.type === 'bonus' ? 'Bonusopdracht' : esc(AREAS[q.area][0])}</span></div><span class="sm">${esc(q.task)}</span>${q.extra ? `<span class="sm">Sabotage-opdracht: ${esc(q.extra)}</span>` : ''}${q.text ? `<span>“${esc(q.text)}”</span>` : ''}${typeof q.photo === 'string' && q.photo.startsWith('data:image/') ? `<img src="${q.photo}" alt="Ingestuurd bewijs">` : ''}${q.status === 'pending' ? `<div class="row"><button class="pri" data-ok="${esc(q._id)}">Goedkeuren</button><button data-no="${esc(q._id)}">Afkeuren</button></div>` : `<span class="sm mut">Status: ${esc(q.status)}</span>`}</div>`; };
+  const p = subs.filter(s => s.status === 'pending').sort((a, b) => a.created - b.created), d = subs.filter(s => s.status !== 'pending').slice(0, 6);
+  return (sel !== null ? areaInfo(sel) : '') + `<h2>Te beoordelen (${p.length})</h2>${p.map(card).join('') || '<p class="mut sm" style="margin:0">Nog geen inzendingen. De oudste inzending komt bovenaan.</p>'}${d.length ? `<b>Recent beoordeeld</b>${d.map(card).join('')}` : ''}`;
+}
+function sBeheer() {
+  return `<h2>Spel leiden</h2><div class="box"><div class="row"><button class="${G.pausedAt ? 'pri' : ''}" id="pause" ${G.status !== 'play' ? 'disabled' : ''}>${G.pausedAt ? 'Hervatten' : 'Pauzeren'}</button><button class="yel" id="sendbonus" ${G.status !== 'play' || (G.bonus && G.bonus.winner == null) ? 'disabled' : ''}>Bonusopdracht sturen</button></div>
+  <label class="toggle"><input type="checkbox" id="auto" ${G.auto ? 'checked' : ''}>Inzendingen automatisch goedkeuren</label>
+  <label class="toggle"><input type="checkbox" id="autob" ${G.autoBonus ? 'checked' : ''}>Automatisch bonusopdrachten sturen</label>
+  <label class="toggle"><input type="checkbox" id="gpsck" ${G.gps ? 'checked' : ''}>GPS-controle bij het betreden van een gebied</label>
+  <span class="sm mut">Houd dit scherm open tijdens het spel: deze pagina regelt de klok, het sluiten van gebieden en de power-ups.</span></div>
+  <div class="box"><b>Spel beëindigen</b><span class="sm mut">Alle punten worden opgeteld en iedereen ziet de prijsuitreiking.</span><button id="end" ${G.status !== 'play' ? 'disabled' : ''}>Eindsignaal geven</button></div>`;
+}
+const sSpelers = () => `<h2>Spelers (${players.length})</h2>${G.teams.map(t => { const ps = players.filter(p => p.team === t.id); return `<div class="box">${tchip(t)}<span class="sm">${ps.map(p => esc(p.name || 'Speler')).join(', ') || '<span class="mut">Nog niemand</span>'}</span></div>`; }).join('')}`;
+
+function render(soft) {
+  renderTop();
+  if (soft && view === 'game' && G && G.status === 'play') { const a = document.activeElement; if (a && a.closest && a.closest('#side') && /TEXTAREA|INPUT|SELECT/.test(a.tagName)) { const m = $('#map'); if (m) m.innerHTML = mapSVG(G.areas, G.teams); return; } }
+  const app = $('#app');
+  if (!ready) app.innerHTML = '<p class="mut">Verbinden…</p>';
+  else if (view === 'home') app.innerHTML = vHome();
+  else if (view === 'inst') app.innerHTML = vInst();
+  else if (!G) app.innerHTML = '<p class="mut">Spel laden…</p>';
+  else app.innerHTML = G.status === 'lobby' ? vLobby() : G.status === 'end' ? vEnd() : vPlay();
+}
+
+/* ---------- gebeurtenissen ---------- */
+function goHome() { stopSubs(); view = 'home'; G = null; code = null; role = null; LS.set('cdh', null); render(); }
+function goInst() { stopSubs(); G = null; code = null; view = 'inst'; LS.set('cdh', null); unsubs.push(B.watchColl('games', ['createdBy', '==', me], d => { myGames = d; if (view === 'inst') render(); }, onErr)); render(); }
+$('#home').onclick = () => goHome();
+$('#topr').addEventListener('click', async e => {
+  if (e.target.id === 'leave') return role === 'inst' ? goInst() : goHome();
+  if (e.target.id === 'logout') { stopSubs(); await B.logout(); goHome(); }
+});
+const app = $('#app');
+app.addEventListener('submit', async e => {
+  e.preventDefault();
+  if (e.target.id === 'joinf') {
+    const c = $('#jc').value.trim().toUpperCase(), n = $('#jn').value.trim(); err = '';
+    if (c.length !== 5) { err = 'Een spelcode heeft vijf tekens.'; return render(); }
+    if (!n) { err = 'Vul je voornaam in, zodat je team weet wie er meedoet.'; return render(); }
+    LS.set('cdh-name', n); if (await ensureSignedIn()) openGame(c, 'play');
+  }
+  if (e.target.id === 'loginf') {
+    loginErr = ''; const b = e.target.querySelector('button'); b.disabled = true; b.textContent = 'Bezig…';
+    try { await B.signInInstructor($('#le').value.trim(), $('#lp').value); } catch (x) { loginErr = 'Inloggen mislukt. Controleer je e-mailadres en wachtwoord.'; render(); }
+  }
+  if (e.target.id === 'newf') {
+    const f = e.target, b = $('#createbtn'); b.disabled = true; b.textContent = 'Bezig…';
+    try { const c = await createGame({ title: f.title.value.trim(), n: f.n.value, speed: f.speed.value, autoBonus: f.ab.checked, gps: f.gps.checked }); openGame(c, 'inst'); }
+    catch (x) { console.warn(x); b.disabled = false; b.textContent = 'Spel aanmaken'; toast('Aanmaken mislukt. Controleer je internetverbinding en probeer het opnieuw.'); }
+  }
+});
+app.addEventListener('input', e => {
+  if (e.target.id === 'jc') e.target.value = e.target.value.toUpperCase();
+  if (e.target.id === 'proof') draft.text = e.target.value; if (e.target.id === 'extra') draft.extra = e.target.value;
+  const s = $('#send'); if (s) { const t = myTeam(); s.disabled = draft.busy || !((draft.text.trim() || draft.photo) && (draft.type === 'bonus' || !t.sabotage || draft.extra.trim())); }
+});
+app.addEventListener('change', async e => {
+  const id = e.target.id;
+  if (id === 'photo') { const f = e.target.files[0]; if (!f) return; try { draft.photo = await shrink(f); } catch (x) { toast('Deze foto kan niet worden gelezen'); } render(); }
+  if (id === 'auto') { G.auto = e.target.checked; persist(); if (G.auto) subs.filter(s => s.status === 'pending').forEach(s => approve(s._id, true)); }
+  if (id === 'autob') { G.autoBonus = e.target.checked; if (G.autoBonus && G.nextBonus < gt()) G.nextBonus = gt() + 10; persist(); }
+  if (id === 'gpsck') { G.gps = e.target.checked; persist(); }
+});
+app.addEventListener('click', async e => {
+  const p = e.target.closest('#map [data-id]'); if (p) { sel = +p.dataset.id; if (draft.area !== sel) draft = freshDraft(); if (role === 'play') tab = 'opdracht'; return render(); }
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'toinst') { b.disabled = true; if (await ensureSignedIn()) goInst(); else b.disabled = false; return; }
+  if (b.dataset.open) return openGame(b.dataset.open, 'inst');
+  if (b.dataset.team !== undefined) return chooseTeam(+b.dataset.team);
+  if (b.dataset.tab) { tab = b.dataset.tab; return render(); }
+  if (b.id === 'leave2') return role === 'inst' ? goInst() : goHome();
+  if (b.id === 'bonusgo') { draft = freshDraft('bonus'); tab = 'opdracht'; return render(); }
+  if (b.id === 'cancelbonus') { draft = freshDraft(); return render(); }
+  if (b.id === 'enter') {
+    const i = sel; draft.area = i;
+    if (G.gps) { draft.busy = true; draft.gpsMsg = ''; render(); const r = await checkGPS(i); draft.busy = false; if (!r.ok) { draft.gpsMsg = r.msg; return render(); } }
+    draft.entered = true; return render();
+  }
+  if (b.id === 'send') return submit();
+  if (b.dataset.use !== undefined) { const s = app.querySelector(`[data-tg="${b.dataset.use}"]`); b.disabled = true; return usePU(b.dataset.k, s ? +s.value : null); }
+  if (role !== 'inst' || !G) return;
+  if (b.dataset.ok) return approve(b.dataset.ok, true);
+  if (b.dataset.no) return approve(b.dataset.no, false);
+  if (b.id === 'start') { G.status = 'play'; G.startedAt = Date.now(); G.pausedMs = 0; G.pausedAt = 0; log('Startsignaal! Alle gebieden zijn neutraal.'); persist(); tab = 'subs'; return render(); }
+  if (b.id === 'pause') { if (G.pausedAt) { G.pausedMs += Date.now() - G.pausedAt; G.pausedAt = 0; log('Spel hervat'); } else { G.pausedAt = Date.now(); log('Spel gepauzeerd'); } persist(); return render(); }
+  if (b.id === 'sendbonus') { sendBonus(); return render(); }
+  if (b.id === 'end') { endGame(); return render(); }
+});
+
+/* ---------- start ---------- */
+setInterval(() => { if (view === 'game' && G && G.status === 'play') { engineTick(); const r = $('#rest'); if (r) r.textContent = fmt(END - gt()); } }, 1000);
+if (!B.configured) { ready = true; render(); }
+let first = true;
+B.onUser(async u => {
+  me = u ? u.uid : null;
+  ready = true;
+  const last = LS.get('cdh');
+  if (first && last && last.code && me) { first = false; return openGame(last.code, last.role); }
+  first = false;
+  render();
+});
+}
+</script>
+</body>
+</html>
